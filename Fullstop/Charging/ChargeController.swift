@@ -26,11 +26,14 @@ final class ChargeController {
     private(set) var isCalibrating = false
     private(set) var errorMessage: String?
     private(set) var appliedLimit: Int?
+    private var isPaused = false
 
     @ObservationIgnored private var appliedLight = MagSafeLight.system
     @ObservationIgnored private var adapterCut = false
     @ObservationIgnored private var wasPluggedIn = false
     @ObservationIgnored private var restRecharging = false
+    @ObservationIgnored private var sawCharging = false
+    @ObservationIgnored private var pauseTask: Task<Void, Never>?
     @ObservationIgnored private var running = false
     @ObservationIgnored private var rerun = false
     @ObservationIgnored private var calibrationToken: Int32 = -1
@@ -39,6 +42,7 @@ final class ChargeController {
     private static let calibrationNotification = "com.apple.system.powersources.chargingtofulloverride"
     static let heatHysteresis = 3
     private static let pendingLimitDelay = Duration.seconds(3)
+    private static let pauseGrace = Duration.seconds(60)
 
     private init() {}
 
@@ -70,7 +74,7 @@ final class ChargeController {
         if isUsingBattery { return .usingBattery(to: prefs.chargeLimit) }
         if !state.isPluggedIn { return .onBattery }
         let limit = activeLimit
-        let isCharging = state.isCharging && state.percent < limit
+        let isCharging = (state.isCharging || isPaused) && state.percent < limit
         if heatPauseLimit != nil, !isCharging { return .heatPaused }
         if restLimit != nil, let restFloor, !isCharging, state.percent <= prefs.chargeLimit {
             return state.percent > restFloor ? .resting(until: restFloor) : .charging(to: prefs.chargeLimit)
@@ -221,6 +225,35 @@ final class ChargeController {
         }
         updateHeat(for: state)
         updateRest(for: state)
+        updatePause(for: state)
+    }
+
+    private func updatePause(for state: BatteryState) {
+        if state.isCharging {
+            sawCharging = true
+            endPause()
+            return
+        }
+        guard sawCharging, state.isPluggedIn, !isUsingBattery, state.percent < activeLimit else {
+            sawCharging = false
+            endPause()
+            return
+        }
+        guard !isPaused else { return }
+        isPaused = true
+        pauseTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.pauseGrace)
+            guard let self, !Task.isCancelled else { return }
+            sawCharging = false
+            pauseTask = nil
+            isPaused = false
+        }
+    }
+
+    private func endPause() {
+        pauseTask?.cancel()
+        pauseTask = nil
+        if isPaused { isPaused = false }
     }
 
     private func updateHeat(for state: BatteryState) {
