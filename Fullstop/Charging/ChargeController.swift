@@ -90,6 +90,15 @@ final class ChargeController {
         }
     }
 
+    var note: String? {
+        switch status {
+        case let .resting(floor): L.restingDetail(floor.percentText)
+        case .calibrating: L.calibratingDetail
+        case .heatPaused: L.heatResumes(Double(prefs.heatThreshold - Self.heatHysteresis).temperatureText)
+        default: nil
+        }
+    }
+
     func start() {
         if !prefs.hasStoredLimit, let native = try? PowerUI.shared.limit() {
             prefs.chargeLimit = Preferences.clamp(native)

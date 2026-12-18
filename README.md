@@ -57,12 +57,22 @@ When you need the whole battery, click Charge to Full. Your limit comes back whe
 
 Pick a Modern or Classic battery, show the percentage on it or next to it, and mark where your limit sits. Small symbols show when the battery is charging, resting, running on battery, cooling down, or calibrating. You can color the icon by status, and it turns yellow in Low Power Mode, like the battery icon in macOS.
 
+### Charging in the Dynamic Island
+
+On macOS 27.3 or later, Fullstop shows the charge as a Live Activity in the Dynamic Island, or in the menu bar on a Mac without one. Unlike the charging indicator built into macOS, it takes your limit into account: it marks where the limit sits, counts down to it, and tells you when Fullstop is resting, paused for heat, or running on battery. Expand it to see the charge track and to use Charge to Full or Use Battery without opening Fullstop.
+
+Because the Live Activity draws the same battery icon as the menu bar, it follows your Appearance settings: the Modern or Classic style, the limit mark, the status symbols you turned on, and the colors.
+
+You can change the Live Activity in Settings > Live Activity. By default, it appears for a few seconds when you plug in and when charging changes, the way the charging indicator in macOS does. You can instead keep it showing the whole time your Mac is plugged in.
+
+You can also choose the value it tracks: the percentage, the time to your limit, or the battery power. You can have it expand with an alert when charging reaches your limit, when charging pauses for heat, or when macOS starts calibrating.
+
 ### And more
 
 - Power flow: see how many watts come from the adapter, how much your Mac uses, and how much goes into or out of the battery.
 - Energy Mode: switch between Automatic, Low Power, and High Power for the power source you're on.
 - Battery details: health, cycle count, temperature, capacity, and a chart of the battery level over the last 24 hours.
-- Shortcuts and Siri: set the charge limit, charge to full, or get the battery status.
+- Shortcuts and Siri: set the charge limit, charge to full, get the battery status, or show the charge in the Dynamic Island.
 - Keyboard shortcut: show Fullstop from anywhere with a shortcut you set in Settings.
 
 ## Install
@@ -85,7 +95,7 @@ Fullstop has no accounts, analytics, or servers of its own. Everything it reads 
 
 ## Build from source
 
-You need Xcode 27 and [Homebrew](https://brew.sh).
+You need Xcode 27.3 and [Homebrew](https://brew.sh).
 
 ```sh
 git clone https://github.com/firatciftci/fullstop.git

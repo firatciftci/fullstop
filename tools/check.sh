@@ -6,8 +6,8 @@ log=build/check.log
 mkdir -p build
 
 xcodegen generate --quiet
-xcrun swift-format format --in-place --parallel --recursive Fullstop Helper Shared
-xcrun swift-format lint --strict --parallel --recursive Fullstop Helper Shared
+xcrun swift-format format --in-place --parallel --recursive Fullstop Helper Shared LiveActivity IslandExtension
+xcrun swift-format lint --strict --parallel --recursive Fullstop Helper Shared LiveActivity IslandExtension
 swiftlint lint --strict --quiet
 
 if ! xcodebuild -project Fullstop.xcodeproj -scheme Fullstop -configuration Debug -derivedDataPath build/check \

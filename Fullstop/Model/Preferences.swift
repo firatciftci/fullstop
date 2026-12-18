@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 
 @Observable
@@ -24,6 +24,11 @@ final class Preferences {
     var statusSymbols = StatusSymbol.defaults { didSet { store(statusSymbols.map(\.rawValue).sorted(), Key.statusSymbols) } }
     var showLimitMarker = true { didSet { store(showLimitMarker, Key.showLimitMarker) } }
     var colorIcon = false { didSet { store(colorIcon, Key.colorIcon) } }
+    var islandEnabled = true { didSet { store(islandEnabled, Key.islandEnabled) } }
+    var islandAlwaysVisible = false { didSet { store(islandAlwaysVisible, Key.islandAlwaysVisible) } }
+    var islandValue = IslandValue.percent { didSet { store(islandValue.rawValue, Key.islandValue) } }
+    var islandControls = true { didSet { store(islandControls, Key.islandControls) } }
+    var islandAlerts = IslandAlert.defaults { didSet { store(islandAlerts.map(\.rawValue).sorted(), Key.islandAlerts) } }
 
     var percentInside: Bool { iconStyle == .modern && showIcon }
 
@@ -45,6 +50,11 @@ final class Preferences {
         static let symbolsInside = "symbolsInside"
         static let showLimitMarker = "showLimitMarker"
         static let colorIcon = "colorIcon"
+        static let islandEnabled = "islandEnabled"
+        static let islandAlwaysVisible = "islandAlwaysVisible"
+        static let islandValue = "islandValue"
+        static let islandControls = "islandControls"
+        static let islandAlerts = "islandAlerts"
     }
 
     private init() {
@@ -78,6 +88,12 @@ final class Preferences {
             defaults.stringArray(forKey: Key.statusSymbols).map { Set($0.compactMap(StatusSymbol.init)) } ?? StatusSymbol.defaults
         showLimitMarker = defaults.object(forKey: Key.showLimitMarker) as? Bool ?? true
         colorIcon = defaults.bool(forKey: Key.colorIcon)
+        islandEnabled = defaults.object(forKey: Key.islandEnabled) as? Bool ?? NSScreen.screens.contains { $0.safeAreaInsets.top > 0 }
+        islandAlwaysVisible = defaults.bool(forKey: Key.islandAlwaysVisible)
+        islandValue = defaults.string(forKey: Key.islandValue).flatMap(IslandValue.init) ?? .percent
+        islandControls = defaults.object(forKey: Key.islandControls) as? Bool ?? true
+        islandAlerts =
+            defaults.stringArray(forKey: Key.islandAlerts).map { Set($0.compactMap(IslandAlert.init)) } ?? IslandAlert.defaults
     }
 
     private func store(_ value: Any, _ key: String) {
@@ -99,6 +115,22 @@ nonisolated enum StatusSymbol: String, CaseIterable {
         case .usingBattery: "arrowshape.down.fill"
         case .cooling: "flame.fill"
         case .calibrating: "arrow.clockwise"
+        }
+    }
+}
+
+nonisolated enum IslandAlert: String, CaseIterable {
+    case limitReached, heatPaused, calibrating
+
+    static let defaults: Set<Self> = [.limitReached, .heatPaused]
+
+    init?(from previous: ChargeStatus, to next: ChargeStatus) {
+        switch (previous, next) {
+        case (.charging, .holding), (.charging, .full), (.charging, .resting): self = .limitReached
+        case (.heatPaused, .heatPaused), (.calibrating, .calibrating): return nil
+        case (_, .heatPaused): self = .heatPaused
+        case (_, .calibrating): self = .calibrating
+        default: return nil
         }
     }
 }

@@ -1,8 +1,6 @@
 import AppKit
 
 extension Int {
-    var percentText: String { (Double(self) / 100).formatted(.percent) }
-
     var minutesText: String {
         Duration.seconds(self * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
@@ -12,22 +10,6 @@ extension Double {
     var temperatureText: String {
         Measurement(value: self, unit: UnitTemperature.celsius)
             .formatted(.measurement(width: .abbreviated, usage: .weather, numberFormatStyle: .number.precision(.fractionLength(0))))
-    }
-
-    var wattsText: String {
-        Measurement(value: self, unit: UnitPower.watts)
-            .formatted(
-                .measurement(
-                    width: .abbreviated, usage: .asProvided,
-                    numberFormatStyle: .number.precision(.fractionLength(abs(self) < 10 ? 1 : 0))))
-    }
-
-    var signedWattsText: String {
-        switch self {
-        case 0.05...: "+\(wattsText)"
-        case ...(-0.05): "\u{2212}\(abs(self).wattsText)"
-        default: 0.0.wattsText
-        }
     }
 }
 
@@ -61,6 +43,19 @@ extension ChargeStatus {
         }
     }
 
+    var accent: GlyphTint? {
+        switch self {
+        case .charging: .green
+        case .resting: .teal
+        case .draining, .usingBattery: .yellow
+        case .heatPaused: .orange
+        case .calibrating: .purple
+        default: nil
+        }
+    }
+
+    var tint: NSColor? { accent?.color }
+
     var statusSymbol: StatusSymbol? {
         switch self {
         case .charging: .charging
@@ -70,17 +65,6 @@ extension ChargeStatus {
         case .heatPaused: .cooling
         case .calibrating: .calibrating
         case .onBattery: nil
-        }
-    }
-
-    var tint: NSColor? {
-        switch self {
-        case .charging: .systemGreen
-        case .resting: .systemTeal
-        case .draining, .usingBattery: .systemYellow
-        case .heatPaused: .systemOrange
-        case .calibrating: .systemPurple
-        default: nil
         }
     }
 

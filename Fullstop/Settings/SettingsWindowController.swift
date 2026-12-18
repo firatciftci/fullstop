@@ -43,6 +43,9 @@ final class SettingsWindowController: NSWindowController {
         add(L.tabGeneral, symbol: "gearshape", GeneralPane())
         add(L.tabCharging, symbol: "bolt.batteryblock", ChargingPane())
         add(L.tabAppearance, symbol: "menubar.rectangle", AppearancePane())
+        if #available(macOS 27.3, *) {
+            add(L.tabIsland, symbol: "capsule.inset.filled", IslandPane())
+        }
         add(L.tabAbout, symbol: "info.circle", AboutPane())
         let window = DemoData.isEnabled ? DemoWindow(contentViewController: tabs) : NSWindow(contentViewController: tabs)
         window.styleMask = [.titled, .closable, .miniaturizable]

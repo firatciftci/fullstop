@@ -62,6 +62,7 @@ enum L {
     static let tabCharging = "Charging"
     static let tabAppearance = "Appearance"
     static let tabAbout = "About"
+    static let tabIsland = "Live Activity"
     static let launchAtLogin = "Open at login"
     static let iconStyle = "Style"
     static let styleModern = "Modern"
@@ -106,6 +107,33 @@ enum L {
     static let helperFooter =
         "The helper runs in the background to set limits below 80%, let the battery rest between charges, pause charging when the battery is hot, run on battery while plugged in, and control the MagSafe light."
     static let needsHelper = "Needs the charging helper."
+
+    static let islandEnabled = "Show charging in the Dynamic Island"
+    static let islandFooter =
+        "Fullstop shows the Live Activity for a few seconds when you plug in and when charging changes, like starting, reaching your limit, or resting. On a Mac without a Dynamic Island, it appears in the menu bar. Click it to open Fullstop."
+    static let islandAlwaysVisible = "Keep it showing while plugged in"
+    static let islandValue = "Next to the battery"
+    static let valuePercent = "Percentage"
+    static let valueTime = "Time to limit"
+    static let valuePower = "Battery power"
+    static let islandControls = "Show buttons when expanded"
+    static let controlsFooter =
+        "Buttons for Charge to Full and Use Battery, and for stopping either one, appear when you expand the Live Activity."
+    static let alertsHeader = "Alerts"
+    static let alertsFooter = "An alert expands the Live Activity for a few seconds, even when it isn't showing."
+    static let alertLimit = "Charging reaches your limit"
+    static let alertHeat = "Charging pauses for heat"
+    static let alertCalibration = "macOS starts calibrating"
+    static let islandPreview = "Preview"
+    static let islandDenied = "Live Activities are off for Fullstop, which you can turn on in System Settings."
+    static let islandWaiting =
+        "macOS only lets Fullstop start a Live Activity while you're using it, so it appears the next time you open Fullstop."
+    static func reachedLimitTitle(_ limit: String) -> String { "Charged to \(limit)" }
+    static let reachedLimitBody = "Fullstop is holding the charge at your limit."
+    static let heatTitle = "Charging paused"
+    static let heatBody = "Charging pauses while the battery is hot and resumes when it cools."
+    static let calibrationTitle = "macOS is calibrating the battery"
+    static let calibrationBody = "Your limit is paused until the battery charges to 100%."
 
     static let updatesTitle = "Updates"
     static let checkForUpdates = "Check Now"

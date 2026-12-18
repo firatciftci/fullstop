@@ -43,6 +43,7 @@ targets:
         type: file
         buildPhase: resources
       - path: Shared
+      - path: LiveActivity
       - path: LaunchDaemons/com.firatciftci.Fullstop.helper.plist
         buildPhase:
           copyFiles:
@@ -56,6 +57,9 @@ targets:
         codeSign: true
         copy:
           destination: executables
+      - target: FullstopIsland
+        embed: true
+        codeSign: true
     info:
       path: Fullstop/Info.plist
       properties:
@@ -67,6 +71,7 @@ targets:
         NSHumanReadableCopyright: "© 2026 Firat Ciftci"
         SUFeedURL: https://github.com/firatciftci/fullstop/releases/latest/download/appcast.xml
         SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: com.firatciftci.Fullstop
             CFBundleURLSchemes:
@@ -91,3 +96,28 @@ targets:
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         SKIP_INSTALL: YES
         SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+  FullstopIsland:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "27.3"
+    sources:
+      - path: IslandExtension
+      - path: LiveActivity
+    info:
+      path: IslandExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Fullstop
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: IslandExtension/FullstopIsland.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_NAME: FullstopIsland
+        PRODUCT_BUNDLE_IDENTIFIER: com.firatciftci.Fullstop.island
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES

@@ -108,6 +108,7 @@ final class PanelController: NSObject {
         }
         installMonitor()
         onVisibilityChange?(true)
+        if #available(macOS 27.3, *) { IslandController.shared.retry() }
     }
 
     func close() {

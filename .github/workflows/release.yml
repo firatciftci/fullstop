@@ -43,6 +43,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Select Xcode
+        run: sudo xcode-select --switch /Applications/Xcode_27.3.app
+
       - name: Install tools
         run: brew bundle
 
@@ -96,6 +99,7 @@ jobs:
           sign "$sparkle/Versions/B/Updater.app"
           sign "$sparkle"
           sign --identifier com.firatciftci.Fullstop.helper "$APP/Contents/MacOS/FullstopHelper"
+          sign --entitlements IslandExtension/FullstopIsland.entitlements "$APP/Contents/PlugIns/FullstopIsland.appex"
           sign "$APP"
           codesign --verify --strict --deep --verbose=2 "$APP"
 

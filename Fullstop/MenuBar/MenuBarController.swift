@@ -30,6 +30,10 @@ final class MenuBarController: NSObject {
         panel.toggle(from: item.button)
     }
 
+    func showPanel() {
+        if !panel.isVisible { panel.show(from: item.button) }
+    }
+
     private func refresh() {
         let state = BatteryMonitor.shared.state
         let charge = ChargeController.shared

@@ -162,12 +162,7 @@ struct PanelRootView: View {
     }
 
     private var detail: String? {
-        switch charge.status {
-        case let .resting(floor): return L.restingDetail(floor.percentText)
-        case .calibrating: return L.calibratingDetail
-        case .heatPaused: return L.heatResumes(Double(prefs.heatThreshold - ChargeController.heatHysteresis).temperatureText)
-        default: break
-        }
+        if let note = charge.note { return note }
         guard let minutes = charge.minutesRemaining, minutes > 0 else { return nil }
         if let target = charge.status.target {
             return L.timeToLimit(minutes.minutesText, target.percentText)

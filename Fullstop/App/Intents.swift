@@ -60,5 +60,13 @@ nonisolated struct FullstopShortcuts: AppShortcutsProvider {
             shortTitle: "Get Battery Status",
             systemImageName: "battery.100percent"
         )
+        if #available(macOS 27.3, *) {
+            AppShortcut(
+                intent: ShowChargingIntent(),
+                phrases: ["Show charging in \(.applicationName)"],
+                shortTitle: "Show Charging",
+                systemImageName: "capsule.inset.filled"
+            )
+        }
     }
 }

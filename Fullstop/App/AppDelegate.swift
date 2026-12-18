@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         BatteryMonitor.shared.start()
         HelperClient.shared.refresh()
         ChargeController.shared.start()
+        if #available(macOS 27.3, *) { IslandController.shared.start() }
         EnergySettings.shared.refresh()
         FullstopShortcuts.updateAppShortcutParameters()
         _ = Updater.shared
@@ -38,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitting = true
         Task {
             await ChargeController.shared.prepareToQuit()
+            if #available(macOS 27.3, *) { await IslandController.shared.stop() }
             finishQuitting()
         }
         Task {
@@ -71,6 +73,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             charge.setChargingToFull(true)
         case "use-battery":
             charge.setUsingBattery(true)
+        case "panel":
+            menuBar?.showPanel()
         case "settings":
             SettingsWindowController.shared.show(tab: url.pathComponents.dropFirst().first.flatMap { Int($0) })
         default:
