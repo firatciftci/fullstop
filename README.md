@@ -59,6 +59,13 @@ Pick a Modern or Classic battery, show the percentage on it or next to it, and m
 
 ### Charging in the Dynamic Island
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/live-activity-dark.webp">
+    <img src=".github/assets/live-activity-light.webp" width="500" alt="Live Activity settings with a preview showing 64% charging to an 80% limit with 26 minutes to go and a Charge to Full button, the percentage shown next to the battery, buttons shown when expanded, and alerts for reaching the limit and pausing for heat">
+  </picture>
+</p>
+
 On macOS 27.3 or later, Fullstop shows the charge as a Live Activity in the Dynamic Island, or in the menu bar on a Mac without one. Unlike the charging indicator built into macOS, it takes your limit into account: it marks where the limit sits, counts down to it, and tells you when Fullstop is resting, paused for heat, or running on battery. Expand it to see the charge track and to use Charge to Full or Use Battery without opening Fullstop.
 
 Because the Live Activity draws the same battery icon as the menu bar, it follows your Appearance settings: the Modern or Classic style, the limit mark, the status symbols you turned on, and the colors.
