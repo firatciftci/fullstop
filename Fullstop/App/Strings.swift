@@ -108,7 +108,7 @@ enum L {
         "The helper runs in the background to set limits below 80%, let the battery rest between charges, pause charging when the battery is hot, run on battery while plugged in, and control the MagSafe light."
     static let needsHelper = "Needs the charging helper."
 
-    static let islandEnabled = "Show charging in the Dynamic Island"
+    static let islandEnabled = "Show charging as a Live Activity"
     static let islandFooter =
         "Fullstop shows the Live Activity for a few seconds when you plug in, when charging reaches your limit, and when charging starts again after resting or a pause for heat. Changes you make yourself don't show it. On a Mac without a Dynamic Island, it appears in the menu bar. Click it to open Fullstop."
     static let islandAlwaysVisible = "Keep it showing while plugged in"
