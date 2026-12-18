@@ -99,7 +99,6 @@ private struct IslandPreview: View {
                     .background(.black, in: Circle())
             }
             IslandCard(state: state)
-                .frame(width: 380)
                 .background(.black, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
         }
         .environment(\.colorScheme, .dark)
