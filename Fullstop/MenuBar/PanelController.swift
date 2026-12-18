@@ -108,13 +108,14 @@ final class PanelController: NSObject {
         }
         installMonitor()
         onVisibilityChange?(true)
-        if #available(macOS 27.3, *) { IslandController.shared.retry() }
+        if #available(macOS 27.3, *) { IslandController.shared.setPanelVisible(true) }
     }
 
     func close() {
         guard panel.isVisible else { return }
         removeMonitor()
         onVisibilityChange?(false)
+        if #available(macOS 27.3, *) { IslandController.shared.setPanelVisible(false) }
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.14
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)

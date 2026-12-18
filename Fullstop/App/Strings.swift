@@ -110,7 +110,7 @@ enum L {
 
     static let islandEnabled = "Show charging in the Dynamic Island"
     static let islandFooter =
-        "Fullstop shows the Live Activity for a few seconds when you plug in and when charging changes, like starting, reaching your limit, or resting. On a Mac without a Dynamic Island, it appears in the menu bar. Click it to open Fullstop."
+        "Fullstop shows the Live Activity for a few seconds when you plug in, when charging reaches your limit, and when charging starts again after resting or a pause for heat. Changes you make yourself don't show it. On a Mac without a Dynamic Island, it appears in the menu bar. Click it to open Fullstop."
     static let islandAlwaysVisible = "Keep it showing while plugged in"
     static let islandValue = "Next to the battery"
     static let valuePercent = "Percentage"

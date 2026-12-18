@@ -123,16 +123,6 @@ nonisolated enum IslandAlert: String, CaseIterable {
     case limitReached, heatPaused, calibrating
 
     static let defaults: Set<Self> = [.limitReached, .heatPaused]
-
-    init?(from previous: ChargeStatus, to next: ChargeStatus) {
-        switch (previous, next) {
-        case (.charging, .holding), (.charging, .full), (.charging, .resting): self = .limitReached
-        case (.heatPaused, .heatPaused), (.calibrating, .calibrating): return nil
-        case (_, .heatPaused): self = .heatPaused
-        case (_, .calibrating): self = .calibrating
-        default: return nil
-        }
-    }
 }
 
 nonisolated enum IconStyle: String {

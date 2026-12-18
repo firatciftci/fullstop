@@ -15,10 +15,15 @@ final class IslandController {
     @ObservationIgnored private let authorization = ActivityAuthorizationInfo()
     @ObservationIgnored private var activityID: String?
     @ObservationIgnored private var shown: IslandState?
-    @ObservationIgnored private var previous: ChargeStatus?
+    @ObservationIgnored private var stable: ChargeStatus?
+    @ObservationIgnored private var candidate: (status: ChargeStatus, since: Date)?
+    @ObservationIgnored private var candidateTask: Task<Void, Never>?
+    @ObservationIgnored private var choice: Choice?
+    @ObservationIgnored private var quietUntil = Date.distantPast
+    @ObservationIgnored private var isPanelVisible = false
     @ObservationIgnored private var wasPluggedIn = false
+    @ObservationIgnored private var unpluggedSince = Date.distantPast
     @ObservationIgnored private var spotlightUntil: Date?
-    @ObservationIgnored private var settlesAt = Date.distantPast
     @ObservationIgnored private var spotlightTask: Task<Void, Never>?
     @ObservationIgnored private var pendingAlert: AlertConfiguration?
     @ObservationIgnored private var dismissed = false
@@ -30,7 +35,9 @@ final class IslandController {
     @ObservationIgnored private var observers = Array<any NSObjectProtocol>()
 
     private static let spotlight: TimeInterval = 8
-    private static let settling: TimeInterval = 3
+    private static let settle: TimeInterval = 15
+    private static let blip: TimeInterval = 3
+    private static let alertDelay = Duration.seconds(2)
     private static let estimateTolerance: TimeInterval = 90
     private static let standInAttempts = 4
     private static let standInDelay = Duration.milliseconds(300)
@@ -60,7 +67,6 @@ final class IslandController {
             }
         }
         wasPluggedIn = BatteryMonitor.shared.state.isPluggedIn
-        settlesAt = .now.addingTimeInterval(Self.settling)
         observers.append(
             NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { Self.shared.retry() }
@@ -80,9 +86,21 @@ final class IslandController {
         if needsVisibility { sync() }
     }
 
+    func setPanelVisible(_ visible: Bool) {
+        isPanelVisible = visible
+        if visible {
+            spotlightUntil = nil
+            pendingAlert = nil
+        } else {
+            quietUntil = max(quietUntil, .now.addingTimeInterval(Self.settle))
+        }
+        sync()
+    }
+
     func stop() async {
         isStopped = true
         spotlightTask?.cancel()
+        candidateTask?.cancel()
         hideStandIn()
         end()
         await queue?.value
@@ -92,8 +110,8 @@ final class IslandController {
         let battery = BatteryMonitor.shared.state
         let status = charge.status
         let now = Date.now
-        noteTransitions(to: status, pluggedIn: battery.isPluggedIn, now: now)
-        guard !isStopped, prefs.islandEnabled, isAllowed, !dismissed,
+        noteTransitions(to: status, battery: battery, now: now)
+        guard !isStopped, prefs.islandEnabled, isAllowed, !dismissed, !isPanelVisible,
             wantsActivity(pluggedIn: battery.isPluggedIn, now: now)
         else {
             settleVisibility()
@@ -108,19 +126,58 @@ final class IslandController {
         }
     }
 
-    private func noteTransitions(to next: ChargeStatus, pluggedIn: Bool, now: Date) {
+    private func noteTransitions(to next: ChargeStatus, battery: BatteryState, now: Date) {
+        let pluggedIn = battery.isPluggedIn
+        let current = Choice(
+            limit: prefs.chargeLimit, rest: prefs.restEnabled ? prefs.restDepth : nil, chargingToFull: charge.isChargingToFull)
+        if wasPluggedIn != pluggedIn || current != choice {
+            quietUntil = now.addingTimeInterval(Self.settle)
+        }
         if wasPluggedIn != pluggedIn {
             dismissed = false
-            if pluggedIn { highlight(now) }
+            if !pluggedIn {
+                unpluggedSince = now
+            } else if now.timeIntervalSince(unpluggedSince) >= Self.blip {
+                highlight(now)
+            }
         }
         wasPluggedIn = pluggedIn
-        defer { previous = next }
-        guard let previous, now >= settlesAt else { return }
-        if let alert = IslandAlert(from: previous, to: next), prefs.islandAlerts.contains(alert) {
-            highlight(now)
-            pendingAlert = configuration(for: alert)
-        } else if pluggedIn, Self.isMoment(from: previous, to: next) {
-            highlight(now)
+        choice = current
+        guard pluggedIn, let stable else {
+            stable = pluggedIn ? next : nil
+            candidate = nil
+            return
+        }
+        if Self.isSameKind(stable, next) {
+            self.stable = next
+            candidate = nil
+            return
+        }
+        if Self.isPause(from: stable, to: next, percent: battery.percent) {
+            candidate = nil
+            return
+        }
+        guard let candidate, Self.isSameKind(candidate.status, next) else {
+            candidate = (next, now)
+            confirm()
+            return
+        }
+        guard now.timeIntervalSince(candidate.since) >= Self.settle else { return }
+        self.stable = next
+        self.candidate = nil
+        guard candidate.since >= quietUntil, !isPanelVisible else { return }
+        let alert = Self.alert(from: stable, to: next)
+        guard alert != nil || Self.isMoment(from: stable, to: next) else { return }
+        highlight(now)
+        if let alert, prefs.islandAlerts.contains(alert) { pendingAlert = configuration(for: alert) }
+    }
+
+    private func confirm() {
+        candidateTask?.cancel()
+        candidateTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Self.settle + 0.25))
+            guard !Task.isCancelled else { return }
+            self?.sync()
         }
     }
 
@@ -129,13 +186,35 @@ final class IslandController {
         return prefs.islandAlwaysVisible && pluggedIn
     }
 
+    private static func alert(from previous: ChargeStatus, to next: ChargeStatus) -> IslandAlert? {
+        switch (previous, next) {
+        case (.charging, .holding), (.charging, .full), (.charging, .resting), (.charging, .notCharging): .limitReached
+        case (_, .heatPaused): .heatPaused
+        case (_, .calibrating): .calibrating
+        default: nil
+        }
+    }
+
     private static func isMoment(from previous: ChargeStatus, to next: ChargeStatus) -> Bool {
         switch (previous, next) {
+        case (.draining, .holding), (.draining, .resting), (.resting, .charging), (.heatPaused, .charging): true
+        default: false
+        }
+    }
+
+    private static func isPause(from previous: ChargeStatus, to next: ChargeStatus, percent: Int) -> Bool {
+        switch (previous, next) {
+        case (.charging(let target), .holding), (.charging(let target), .notCharging): percent < target
+        default: false
+        }
+    }
+
+    private static func isSameKind(_ first: ChargeStatus, _ second: ChargeStatus) -> Bool {
+        switch (first, second) {
         case (.charging, .charging), (.holding, .holding), (.resting, .resting), (.draining, .draining),
-            (.usingBattery, .usingBattery), (.heatPaused, .heatPaused), (.calibrating, .calibrating), (.full, .full):
-            false
-        case (.onBattery, _), (_, .onBattery), (_, .notCharging): false
-        default: true
+            (.usingBattery, .usingBattery):
+            true
+        default: first == second
         }
     }
 
@@ -183,23 +262,30 @@ final class IslandController {
     }
 
     private func begin(_ state: IslandState) {
-        defer { pendingAlert = nil }
         do {
             let activity = try Activity.request(
                 attributes: ChargeActivityAttributes(), content: ActivityContent(state: state, staleDate: nil), pushType: nil)
             activityID = activity.id
-            shown = nil
+            shown = state
             settleVisibility()
             watch(activity)
-            if pendingAlert != nil { update(state) }
-            shown = state
+            if let alert = pendingAlert {
+                pendingAlert = nil
+                let id = activity.id
+                enqueue {
+                    try? await Task.sleep(for: Self.alertDelay)
+                    await Self.activity(id)?.update(ActivityContent(state: state, staleDate: nil), alertConfiguration: alert)
+                }
+            }
         } catch {
             switch error as? ActivityAuthorizationError {
             case .visibility:
                 needsVisibility = true
                 showStandIn()
-            case .denied: if isAllowed { isAllowed = false }
-            default: break
+            case .denied:
+                pendingAlert = nil
+                if isAllowed { isAllowed = false }
+            default: pendingAlert = nil
             }
         }
     }
@@ -247,7 +333,9 @@ final class IslandController {
             guard let self, !Task.isCancelled else { return }
             standInTask = nil
             standIn?.orderOut(nil)
-            if needsVisibility, !isWaitingForFocus { isWaitingForFocus = true }
+            guard needsVisibility else { return }
+            pendingAlert = nil
+            if !isWaitingForFocus { isWaitingForFocus = true }
         }
     }
 
@@ -316,12 +404,18 @@ final class IslandController {
             }
         return AlertConfiguration(
             title: LocalizedStringResource(stringLiteral: text.title), body: LocalizedStringResource(stringLiteral: text.body),
-            sound: .default)
+            sound: .named("Silence.caf"))
     }
 }
 
 @available(macOS 27.3, *)
 extension IslandController {
+    private struct Choice: Equatable {
+        let limit: Int
+        let rest: Int?
+        let chargingToFull: Bool
+    }
+
     private static func perform(_ action: IslandAction) {
         let charge = ChargeController.shared
         switch action {
